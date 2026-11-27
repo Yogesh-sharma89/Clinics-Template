@@ -1,0 +1,6 @@
+{
+  "name": "Aura Dental & Implant Studio",
+  "description": "Bespoke Swiss-inspired clinical sanctuary for painless microscopic endodontics, Swiss dental implants, and precision aesthetic dentistry.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
