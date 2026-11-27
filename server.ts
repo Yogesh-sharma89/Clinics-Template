@@ -1,10 +1,12 @@
 import "dotenv/config";
 import express from "express";
+import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { CLINICS, DEFAULT_CLINIC } from "./src/data/clinics.js";
 import { SIGNATURE_TREATMENTS } from "./src/data/treatments.ts";
+import { buildClinicSeo, buildSeoHeadTags } from "./src/utils/seo.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -112,9 +114,96 @@ ${allClinicsSummary}
 - Whenever discussing booking, slots, or urgent pain, remind the patient they can tap the **WhatsApp** or **Call** buttons directly below in the chat.`;
 }
 
+const SEO_MARKER_REGEX =
+  /<!--\s*SEO_HEAD_START\s*-->[\s\S]*?<!--\s*SEO_HEAD_END\s*-->/;
+
+function getRequestOrigin(req: express.Request): string {
+  const configured = process.env.APP_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, "");
+  }
+  const forwardedProto = req.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const proto = forwardedProto || req.protocol || "https";
+  const host = req.get("x-forwarded-host") || req.get("host") || `localhost:${PORT}`;
+  return `${proto}://${host}`;
+}
+
+function resolveClinicFromRequest(req: express.Request) {
+  const querySlug =
+    typeof req.query.c === "string" ? req.query.c.toLowerCase().trim() : "";
+  if (querySlug && CLINICS[querySlug]) {
+    return CLINICS[querySlug];
+  }
+  const firstSegment = req.path
+    .replace(/^\/+|\/+$/g, "")
+    .split("/")[0]
+    ?.toLowerCase()
+    .trim();
+  if (firstSegment && CLINICS[firstSegment]) {
+    return CLINICS[firstSegment];
+  }
+  return DEFAULT_CLINIC;
+}
+
+function injectClinicSeoHtml(templateHtml: string, req: express.Request): string {
+  const clinic = resolveClinicFromRequest(req);
+  const origin = getRequestOrigin(req);
+  const canonicalPath =
+    clinic.slug && clinic.slug !== "default" ? `/${clinic.slug}` : "/";
+  const seoTags = buildSeoHeadTags(buildClinicSeo(clinic, origin, canonicalPath));
+
+  if (SEO_MARKER_REGEX.test(templateHtml)) {
+    return templateHtml.replace(
+      SEO_MARKER_REGEX,
+      `<!-- SEO_HEAD_START -->\n${seoTags}\n    <!-- SEO_HEAD_END -->`
+    );
+  }
+  return templateHtml;
+}
+
 async function startServer() {
   const app = express();
+  app.disable("x-powered-by");
   app.use(express.json({ limit: "256kb" }));
+
+  // Lightweight security & caching hygiene headers
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    next();
+  });
+
+  // Search Engine Discovery: /robots.txt
+  app.get("/robots.txt", (req, res) => {
+    const origin = getRequestOrigin(req);
+    res
+      .status(200)
+      .type("text/plain; charset=utf-8")
+      .setHeader("Cache-Control", "public, max-age=3600")
+      .send(
+        `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${origin}/sitemap.xml\n`
+      );
+  });
+
+  // Search Engine Discovery: Dynamic Multi-Clinic /sitemap.xml
+  app.get("/sitemap.xml", (req, res) => {
+    const origin = getRequestOrigin(req);
+    const today = new Date().toISOString().split("T")[0];
+    const slugs = Object.keys(CLINICS);
+    const urls = [
+      `  <url>\n    <loc>${origin}/</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>`,
+      ...slugs.map(
+        (slug) =>
+          `  <url>\n    <loc>${origin}/${encodeURIComponent(slug)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n  </url>`
+      ),
+    ];
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
+    res
+      .status(200)
+      .type("application/xml; charset=utf-8")
+      .setHeader("Cache-Control", "public, max-age=3600")
+      .send(xml);
+  });
 
   // Streaming AI Dental Concierge Endpoint (SSE)
   app.post("/api/concierge", async (req, res) => {
@@ -198,19 +287,75 @@ async function startServer() {
     }
   });
 
-  // Vite dev middleware or production static serving
+  // Vite dev middleware or production static serving with per-clinic SSR SEO injection
   if (process.env.NODE_ENV !== "production") {
+    app.use("/src/assets", (_req, res, next) => {
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      next();
+    });
+
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true },
-      appType: "spa",
+      appType: "custom",
     });
     app.use(vite.middlewares);
+
+    app.get("*", async (req, res, next) => {
+      if (req.path.startsWith("/api/")) {
+        next();
+        return;
+      }
+      try {
+        const indexPath = path.resolve(__dirname, "index.html");
+        const rawHtml = fs.readFileSync(indexPath, "utf-8");
+        const seoInjectedHtml = injectClinicSeoHtml(rawHtml, req);
+        const transformedHtml = await vite.transformIndexHtml(
+          req.originalUrl,
+          seoInjectedHtml
+        );
+        res
+          .status(200)
+          .setHeader("Content-Type", "text/html; charset=utf-8")
+          .setHeader("Cache-Control", "no-cache")
+          .end(transformedHtml);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        next(err);
+      }
+    });
   } else {
     const distPath = path.resolve(__dirname, "dist");
-    app.use(express.static(distPath));
-    app.get("*", (_req, res) => {
-      res.sendFile(path.join(distPath, "index.html"));
+    const distIndexPath = path.join(distPath, "index.html");
+    const cachedDistHtml = fs.existsSync(distIndexPath)
+      ? fs.readFileSync(distIndexPath, "utf-8")
+      : "";
+
+    app.use(
+      express.static(distPath, {
+        index: false,
+        maxAge: "1y",
+        immutable: true,
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith(".html")) {
+            res.setHeader("Cache-Control", "no-cache");
+          }
+        },
+      })
+    );
+
+    app.get("*", (req, res) => {
+      const htmlTemplate =
+        cachedDistHtml || fs.readFileSync(distIndexPath, "utf-8");
+      const finalHtml = injectClinicSeoHtml(htmlTemplate, req);
+      res
+        .status(200)
+        .setHeader("Content-Type", "text/html; charset=utf-8")
+        .setHeader(
+          "Cache-Control",
+          "public, max-age=300, stale-while-revalidate=600"
+        )
+        .send(finalHtml);
     });
   }
 

@@ -3,7 +3,7 @@ import gsap from "gsap";
 import { MoveHorizontal, ShieldCheck } from "lucide-react";
 
 const SMILE_IMAGE_URL =
-  "https://images.unsplash.com/photo-1606811841689-23dfddce3e95?auto=format&fit=crop&w=1000&q=85";
+  "https://images.unsplash.com/photo-1606811841689-23dfddce3e95?auto=format&fit=crop&w=800&q=80&fm=webp";
 
 const ACCREDITATION_ITEMS = [
   "IDA CERTIFIED",
@@ -131,6 +131,10 @@ export function SmileSlider() {
                 <img
                   src={SMILE_IMAGE_URL}
                   alt="Luminous smile after 40-minute laser enamel brightening"
+                  width={800}
+                  height={920}
+                  fetchPriority="high"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   draggable={false}
                   onError={() => setImgError(true)}
@@ -143,6 +147,10 @@ export function SmileSlider() {
                   src={SMILE_IMAGE_URL}
                   alt=""
                   aria-hidden="true"
+                  width={800}
+                  height={920}
+                  fetchPriority="high"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   draggable={false}
                   className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"

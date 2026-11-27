@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
@@ -20,17 +20,40 @@ import {
 } from "./components/Icons";
 import { Navbar } from "./components/Navbar";
 import { SmileSlider } from "./components/SmileSlider";
-import { TreatmentDrawer } from "./components/TreatmentDrawer";
-import { SlotConcierge } from "./components/SlotConcierge";
-import { FaqAccordion } from "./components/FaqAccordion";
-import { ClinicConciergeChat } from "./components/ClinicConciergeChat";
-import { PatientStoriesCarousel } from "./components/PatientStoriesCarousel";
+import { applyClientSeo } from "./utils/seo";
+
+// Code-split below-the-fold & on-demand modules so initial hero paint stays ultra-fast
+const TreatmentDrawer = lazy(() =>
+  import("./components/TreatmentDrawer").then((m) => ({
+    default: m.TreatmentDrawer,
+  }))
+);
+const SlotConcierge = lazy(() =>
+  import("./components/SlotConcierge").then((m) => ({
+    default: m.SlotConcierge,
+  }))
+);
+const FaqAccordion = lazy(() =>
+  import("./components/FaqAccordion").then((m) => ({
+    default: m.FaqAccordion,
+  }))
+);
+const ClinicConciergeChat = lazy(() =>
+  import("./components/ClinicConciergeChat").then((m) => ({
+    default: m.ClinicConciergeChat,
+  }))
+);
+const PatientStoriesCarousel = lazy(() =>
+  import("./components/PatientStoriesCarousel").then((m) => ({
+    default: m.PatientStoriesCarousel,
+  }))
+);
 
 // Toggle to true whenever you want to display the AI Dental Concierge chat widget on the UI
 const SHOW_CONCIERGE_CHAT = false;
 
 const DOCTOR_PORTRAIT_URL =
-  "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=800&q=85";
+  "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=800&q=80&fm=webp";
 
 const HYGIENE_PILLARS = [
   {
@@ -94,10 +117,10 @@ export default function App() {
     return () => window.removeEventListener("popstate", syncClinic);
   }, []);
 
-  // Dynamically update page title for personalized clinic slug
+  // Dynamically sync full SEO metadata, OpenGraph, Twitter Card, canonical URL, and Schema.org JSON-LD
   useEffect(() => {
-    document.title = `${clinicData.clinic} — Precision Dental & Implant Care in ${clinicData.area}`;
-  }, [clinicData.clinic, clinicData.area]);
+    applyClientSeo(clinicData);
+  }, [clinicData]);
 
   // Derived WhatsApp URLs (routed to active WhatsApp number 918930554095)
   const clinicWhatsappUrl = useMemo(
@@ -227,20 +250,6 @@ export default function App() {
         });
       });
 
-      // Animate FAQ card container cleanly so interactive category filtering never hides items
-      gsap.from("#faq-accordion", {
-        y: 24,
-        opacity: 0,
-        duration: 0.72,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: "#faq-accordion",
-          start: "top 90%",
-          once: true,
-        },
-      });
-
       // 6. Smooth Numeric Count-Up on Clinical Stats
       const yearsState = { val: 0 };
       gsap.to(yearsState, {
@@ -299,12 +308,24 @@ export default function App() {
       });
     }, rootRef);
 
-    // Refresh triggers after web fonts settle so scroll offsets are exact
+    // Refresh triggers after web fonts settle or lazy sections change document height
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => ScrollTrigger.refresh());
     }
 
+    let resizeTimer: number | undefined;
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && rootRef.current) {
+      resizeObserver = new ResizeObserver(() => {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => ScrollTrigger.refresh(), 160);
+      });
+      resizeObserver.observe(rootRef.current);
+    }
+
     return () => {
+      window.clearTimeout(resizeTimer);
+      resizeObserver?.disconnect();
       mm.revert();
       ctx.revert();
     };
@@ -576,6 +597,10 @@ export default function App() {
                         <img
                           src={DOCTOR_PORTRAIT_URL}
                           alt={`${clinicData.doctor} at ${clinicData.clinic}`}
+                          width={800}
+                          height={960}
+                          loading="lazy"
+                          decoding="async"
                           referrerPolicy="no-referrer"
                           onError={() => setDoctorImgError(true)}
                           className="w-full h-full object-cover object-top"
@@ -660,7 +685,17 @@ export default function App() {
         </section>
 
         {/* PATIENT SUCCESS STORIES: Candid Editorial Documentary Reel Carousel */}
-        <PatientStoriesCarousel clinicData={clinicData} />
+        <Suspense
+          fallback={
+            <section
+              id="stories"
+              className="py-20 md:py-28 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto min-h-[540px]"
+              aria-hidden="true"
+            />
+          }
+        >
+          <PatientStoriesCarousel clinicData={clinicData} />
+        </Suspense>
 
         {/* Hairline Section Divider */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
@@ -818,10 +853,20 @@ export default function App() {
         </div>
 
         {/* PATIENT GUIDANCE: FAQ Accordion with Bespoke Line-Art Icons */}
-        <FaqAccordion
-          clinicData={clinicData}
-          clinicWhatsappUrl={clinicWhatsappUrl}
-        />
+        <Suspense
+          fallback={
+            <section
+              id="faq"
+              className="py-20 md:py-28 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto min-h-[520px]"
+              aria-hidden="true"
+            />
+          }
+        >
+          <FaqAccordion
+            clinicData={clinicData}
+            clinicWhatsappUrl={clinicWhatsappUrl}
+          />
+        </Suspense>
 
         {/* Hairline Section Divider */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
@@ -829,7 +874,17 @@ export default function App() {
         </div>
 
         {/* SECTION 6: 10-Second Slot Concierge & Live Interactive Google Map */}
-        <SlotConcierge clinicData={clinicData} />
+        <Suspense
+          fallback={
+            <section
+              id="visit"
+              className="py-20 md:py-28 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto min-h-[620px]"
+              aria-hidden="true"
+            />
+          }
+        >
+          <SlotConcierge clinicData={clinicData} />
+        </Suspense>
       </main>
 
       {/* SECTION 7: Minimalist Editorial Footer */}
@@ -969,14 +1024,22 @@ export default function App() {
       </div>
 
       {/* TREATMENT PROTOCOL SLIDE-OVER DRAWER */}
-      <TreatmentDrawer
-        treatment={activeTreatment}
-        clinicData={clinicData}
-        onClose={() => setActiveTreatment(null)}
-      />
+      {activeTreatment && (
+        <Suspense fallback={null}>
+          <TreatmentDrawer
+            treatment={activeTreatment}
+            clinicData={clinicData}
+            onClose={() => setActiveTreatment(null)}
+          />
+        </Suspense>
+      )}
 
       {/* GLASSMORPHIC MULTILINGUAL DENTAL CONCIERGE WIDGET (hidden on UI while code remains preserved) */}
-      {SHOW_CONCIERGE_CHAT && <ClinicConciergeChat clinicData={clinicData} />}
+      {SHOW_CONCIERGE_CHAT && (
+        <Suspense fallback={null}>
+          <ClinicConciergeChat clinicData={clinicData} />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -164,7 +164,17 @@ export function PatientStoriesCarousel({
       });
     }, tickMs);
 
-    return () => window.clearInterval(timer);
+    const handleVisibility = () => {
+      if (document.hidden) {
+        setPlayingId(null);
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
   }, [playingId, stories]);
 
   const togglePlay = (storyId: string) => {
@@ -295,6 +305,10 @@ export function PatientStoriesCarousel({
                   <img
                     src={story.posterUrl}
                     alt={`${story.patientName} — ${story.treatment} patient story`}
+                    width={600}
+                    height={800}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     onError={() =>
                       setImgErrors((prev) => ({ ...prev, [story.id]: true }))

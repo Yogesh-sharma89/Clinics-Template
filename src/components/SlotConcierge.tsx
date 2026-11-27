@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ArrowRight, Clock, MapPin, Navigation, Phone } from "lucide-react";
 import type { ClinicConfig } from "../data/clinics";
 import { WhatsAppIcon } from "./Icons";
@@ -23,6 +23,28 @@ export function SlotConcierge({ clinicData }: SlotConciergeProps) {
   const [selectedConcern, setSelectedConcern] = useState(CONCERNS[0]);
   const [selectedDay, setSelectedDay] = useState(DAYS[0]);
   const [selectedTime, setSelectedTime] = useState(TIMES[1]);
+  const [shouldLoadMap, setShouldLoadMap] = useState(false);
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (shouldLoadMap) return;
+    const node = mapContainerRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setShouldLoadMap(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoadMap(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "350px 0px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [shouldLoadMap]);
 
   const slotWhatsAppText = encodeURIComponent(
     `Hello ${clinicData.clinic} (${clinicData.area}), I would like to confirm an appointment slot:\n• Concern: ${selectedConcern}\n• Preferred Day: ${selectedDay}\n• Preferred Time: ${selectedTime}\nPlease confirm availability.`
@@ -271,15 +293,27 @@ export function SlotConcierge({ clinicData }: SlotConciergeProps) {
           </div>
         </div>
 
-        {/* Right: Live Interactive Google Maps Iframe */}
-        <div className="lg:col-span-7 relative min-h-[340px] sm:min-h-[400px] rounded-3xl overflow-hidden border border-[#0E171A]/[0.09] bg-[#ECE7DE] shadow-[0_24px_60px_-28px_rgba(14,23,26,0.14)]">
-          <iframe
-            title={`${clinicData.clinic} Location Map`}
-            src={embedMapSrc}
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            className="w-full h-full min-h-[340px] sm:min-h-[400px] border-0"
-          />
+        {/* Right: Deferred Live Interactive Google Maps Iframe */}
+        <div
+          ref={mapContainerRef}
+          className="lg:col-span-7 relative min-h-[340px] sm:min-h-[400px] rounded-3xl overflow-hidden border border-[#0E171A]/[0.09] bg-[#ECE7DE] shadow-[0_24px_60px_-28px_rgba(14,23,26,0.14)]"
+        >
+          {shouldLoadMap ? (
+            <iframe
+              title={`${clinicData.clinic} Location Map`}
+              src={embedMapSrc}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="w-full h-full min-h-[340px] sm:min-h-[400px] border-0"
+            />
+          ) : (
+            <div className="w-full h-full min-h-[340px] sm:min-h-[400px] flex flex-col items-center justify-center bg-[#ECE7DE] text-[#0E171A]/55 p-6 text-center">
+              <MapPin className="w-6 h-6 text-[#0F3D3E]/70 mb-2" />
+              <p className="text-xs tracking-[0.14em] uppercase">
+                Preparing Interactive Clinic Map…
+              </p>
+            </div>
+          )}
 
           {/* Floating Glass Location Pill */}
           <div className="pointer-events-none absolute top-4 left-4 right-4 sm:right-auto max-w-[calc(100%-2rem)]">
