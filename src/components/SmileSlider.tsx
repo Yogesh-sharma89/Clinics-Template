@@ -123,7 +123,7 @@ export function SmileSlider() {
             onPointerMove={handleSliderPointerMove}
             onPointerUp={handleSliderPointerUp}
             onPointerCancel={handleSliderPointerUp}
-            className="relative aspect-[4/4.6] sm:aspect-[4/4.35] w-full rounded-[20px] overflow-hidden select-none touch-none cursor-ew-resize bg-[#EDE8DF]"
+            className="relative aspect-[4/4.6] sm:aspect-[4/4.35] w-full rounded-[20px] overflow-hidden select-none touch-pan-y cursor-ew-resize bg-[#EDE8DF]"
           >
             {!imgError ? (
               <>
@@ -201,7 +201,7 @@ export function SmileSlider() {
                 aria-valuemax={94}
                 aria-valuenow={Math.round(sliderPos)}
                 onKeyDown={handleSliderKeyDown}
-                className="pointer-events-auto absolute top-1/2 left-0 -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/95 backdrop-blur-md text-[#0F3D3E] shadow-[0_8px_24px_rgba(14,23,26,0.28)] border border-[#0E171A]/10 flex items-center justify-center transition-transform duration-150 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B89342]"
+                className="pointer-events-auto touch-none absolute top-1/2 left-0 -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/95 backdrop-blur-md text-[#0F3D3E] shadow-[0_8px_24px_rgba(14,23,26,0.28)] border border-[#0E171A]/10 flex items-center justify-center transition-transform duration-150 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B89342]"
               >
                 <MoveHorizontal className="w-4 h-4" />
               </div>
@@ -230,10 +230,7 @@ export function SmileSlider() {
         </div>
 
         {/* Floating Frosted Tag — Top Left: Live Next Slot */}
-        <div
-          className="hidden sm:flex items-center gap-2.5 absolute -top-4 -left-4 z-20 glass-porcelain px-4 py-2.5 rounded-full shadow-[0_12px_32px_rgba(14,23,26,0.1)]"
-          style={{ transform: "translateZ(30px)" }}
-        >
+        <div className="hidden sm:flex items-center gap-2.5 absolute top-5 left-5 lg:-top-4 lg:-left-4 z-20 glass-porcelain px-4 py-2.5 rounded-full shadow-[0_12px_32px_rgba(14,23,26,0.1)] pointer-events-none">
           <span className="relative flex h-2.5 w-2.5 shrink-0">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#22C55E] opacity-75" />
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#22C55E]" />
@@ -243,11 +240,8 @@ export function SmileSlider() {
           </span>
         </div>
 
-        {/* Floating Frosted Tag — Mid/Lower Right: Class-B Autoclave Sterile */}
-        <div
-          className="hidden sm:flex items-center gap-2 absolute -bottom-3 -right-3 z-20 glass-porcelain px-4 py-2.5 rounded-full shadow-[0_12px_32px_rgba(14,23,26,0.1)]"
-          style={{ transform: "translateZ(26px)" }}
-        >
+        {/* Floating Frosted Tag — Lower Right: Class-B Autoclave Sterile */}
+        <div className="hidden sm:flex items-center gap-2 absolute -bottom-3 right-3 lg:-bottom-3 lg:-right-3 z-20 glass-porcelain px-4 py-2.5 rounded-full shadow-[0_12px_32px_rgba(14,23,26,0.1)] pointer-events-none">
           <ShieldCheck className="w-4 h-4 text-[#B89342] shrink-0" />
           <span className="text-[12px] font-medium text-[#0E171A] whitespace-nowrap">
             Class-B Autoclave Sterile

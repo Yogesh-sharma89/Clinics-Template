@@ -5,7 +5,6 @@ import { LotusToothMonogram, WhatsAppIcon } from "./Icons";
 
 interface NavbarProps {
   clinicData: ClinicConfig;
-  conceptWhatsappUrl: string;
   clinicWhatsappUrl: string;
 }
 
@@ -19,7 +18,6 @@ const NAV_LINKS = [
 
 export function Navbar({
   clinicData,
-  conceptWhatsappUrl,
   clinicWhatsappUrl,
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -48,23 +46,6 @@ export function Navbar({
 
   return (
     <>
-      {/* Discreet Mobile Top Slim Preview Strip (scrolls naturally to preserve viewport room) */}
-      <div className="md:hidden bg-[#0E171A] text-[#FBF9F5] border-b border-white/10">
-        <a
-          href={conceptWhatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 px-4 py-2 text-[11px] tracking-wide text-white/90 hover:text-white transition-colors"
-        >
-          <span className="truncate">
-            Previewing bespoke concept for {clinicData.clinic}
-          </span>
-          <span className="shrink-0 text-[#D4B46A] font-medium inline-flex items-center gap-1">
-            Launch in 48h <ArrowRight className="w-3 h-3" />
-          </span>
-        </a>
-      </div>
-
       {/* Ultra-Minimal Frosted Navigation */}
       <header
         className={`sticky top-0 z-40 w-full transition-all duration-300 ${

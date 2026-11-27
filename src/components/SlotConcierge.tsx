@@ -44,7 +44,7 @@ export function SlotConcierge({ clinicData }: SlotConciergeProps) {
   return (
     <section
       id="visit"
-      className="py-20 md:py-28 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto"
+      className="scroll-mt-20 md:scroll-mt-24 py-20 md:py-28 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto"
     >
       {/* Section Header */}
       <div className="max-w-2xl">

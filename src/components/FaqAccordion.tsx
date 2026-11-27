@@ -166,7 +166,7 @@ export function FaqAccordion({
   return (
     <section
       id="faq"
-      className="py-20 md:py-28 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto"
+      className="scroll-mt-20 md:scroll-mt-24 py-20 md:py-28 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
         {/* Left Editorial Column (4 cols) */}

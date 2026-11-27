@@ -445,4 +445,51 @@ export function FirstVisitIcon({ className = "w-7 h-7" }: { className?: string }
   );
 }
 
+export function ConciergeEmblem({ className = "w-7 h-7" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 40 40"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      {/* Refined dialogue sanctuary contour */}
+      <path
+        d="M20 4.25C11.3 4.25 4.25 10.95 4.25 19.25C4.25 22.7 5.5 25.88 7.6 28.4L6.1 34.1L12.35 32.3C14.65 33.55 17.25 34.25 20 34.25C28.7 34.25 35.75 27.55 35.75 19.25C35.75 10.95 28.7 4.25 20 4.25Z"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* Delicate Champagne Brass lotus-arc petals */}
+      <path
+        d="M14.3 20.5C11.9 19.4 10.9 17.2 11.5 14.9C13.4 15.4 14.9 16.9 15.5 18.8"
+        stroke="#B89342"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M25.7 20.5C28.1 19.4 29.1 17.2 28.5 14.9C26.6 15.4 25.1 16.9 24.5 18.8"
+        stroke="#B89342"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* Signature fine-line tooth silhouette inside dialogue emblem */}
+      <path
+        d="M16.1 14.3C17.2 13.3 18.8 13.8 20 14.7C21.2 13.8 22.8 13.3 23.9 14.3C25.2 15.6 25.2 18.1 24.3 20.4C23.6 22.2 23.1 24.7 22.1 26C21.5 26.8 20.8 26.5 20.6 25.3C20.4 24.2 20.2 22.7 20 22.7C19.8 22.7 19.6 24.2 19.4 25.3C19.2 26.5 18.5 26.8 17.9 26C16.9 24.7 16.4 22.2 15.7 20.4C14.8 18.1 14.8 15.6 16.1 14.3Z"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* Subtle brass sparkle dot at crest */}
+      <circle cx="20" cy="10.2" r="1.15" fill="#B89342" />
+    </svg>
+  );
+}
+
+
 

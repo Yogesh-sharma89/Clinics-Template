@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
-  ArrowRight,
   ArrowUpRight,
   BadgeCheck,
   ChevronDown,
@@ -24,6 +23,11 @@ import { SmileSlider } from "./components/SmileSlider";
 import { TreatmentDrawer } from "./components/TreatmentDrawer";
 import { SlotConcierge } from "./components/SlotConcierge";
 import { FaqAccordion } from "./components/FaqAccordion";
+import { ClinicConciergeChat } from "./components/ClinicConciergeChat";
+import { PatientStoriesCarousel } from "./components/PatientStoriesCarousel";
+
+// Toggle to true whenever you want to display the AI Dental Concierge chat widget on the UI
+const SHOW_CONCIERGE_CHAT = false;
 
 const DOCTOR_PORTRAIT_URL =
   "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=800&q=85";
@@ -112,14 +116,6 @@ export default function App() {
     [clinicData.doctor, clinicData.clinic, clinicData.area]
   );
 
-  const conceptWhatsappUrl = useMemo(
-    () =>
-      `https://wa.me/918930554095?text=${encodeURIComponent(
-        `Hi! I explored the bespoke website concept for ${clinicData.clinic} and would like to discuss getting it live.`
-      )}`,
-    [clinicData.clinic]
-  );
-
   const doctorInitials = useMemo(
     () => getDoctorInitials(clinicData.doctor),
     [clinicData.doctor]
@@ -137,6 +133,8 @@ export default function App() {
       return;
     }
 
+    const mm = gsap.matchMedia();
+
     const ctx = gsap.context(() => {
       // 1. Editorial Hero Curtain Reveal (line-by-line upward mask)
       gsap.from(".hero-line", {
@@ -147,7 +145,7 @@ export default function App() {
         clearProps: "transform",
       });
 
-      // 2. Hero Staggered Fade-Up (eyebrow, subheadline, dual CTAs, metrics)
+      // 2. Hero Staggered Fade-Up (subheadline, dual CTAs, metrics)
       gsap.from(".hero-fade", {
         y: 22,
         opacity: 0,
@@ -158,31 +156,32 @@ export default function App() {
         clearProps: "transform,opacity",
       });
 
-      // 3. Scroll-Scrubbed Subtle Vertical Parallax on Hero Stage
-      gsap.to(".hero-parallax-stage", {
-        y: -35,
-        ease: "none",
-        scrollTrigger: {
-          trigger: "#top",
-          start: "top top",
-          end: "bottom top",
-          scrub: true,
-        },
+      // 3 & 4. Desktop-only Scroll-Scrubbed Parallax (keeps mobile scroll crisp with zero overlap)
+      mm.add("(min-width: 1024px)", () => {
+        gsap.to(".hero-parallax-stage", {
+          y: -35,
+          ease: "none",
+          scrollTrigger: {
+            trigger: "#hero-section",
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
+
+        gsap.to(".doctor-parallax-frame", {
+          y: -35,
+          ease: "none",
+          scrollTrigger: {
+            trigger: "#specialist",
+            start: "top bottom",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
       });
 
-      // 4. Scroll-Scrubbed Vertical Parallax on Doctor Portrait Frame
-      gsap.to(".doctor-parallax-frame", {
-        y: -35,
-        ease: "none",
-        scrollTrigger: {
-          trigger: "#specialist",
-          start: "top bottom",
-          end: "bottom top",
-          scrub: true,
-        },
-      });
-
-      // 5. Staggered Grid Reveals across Treatments, Clinical Standards, Reviews
+      // 5. Staggered Grid Reveals across Treatments, Clinical Standards, Reviews & FAQ
       gsap.from(".treatment-card", {
         y: 28,
         opacity: 0,
@@ -192,7 +191,7 @@ export default function App() {
         clearProps: "transform,opacity",
         scrollTrigger: {
           trigger: "#treatments-grid",
-          start: "top 88%",
+          start: "top 90%",
           once: true,
         },
       });
@@ -206,35 +205,38 @@ export default function App() {
         clearProps: "transform,opacity",
         scrollTrigger: {
           trigger: "#hygiene-grid",
-          start: "top 88%",
+          start: "top 90%",
           once: true,
         },
       });
 
-      gsap.from(".review-card", {
-        y: 28,
+      // Desktop-only review grid stagger (avoids animating display:none cards on mobile)
+      mm.add("(min-width: 768px)", () => {
+        gsap.from(".review-card", {
+          y: 28,
+          opacity: 0,
+          duration: 0.72,
+          ease: "power3.out",
+          stagger: 0.09,
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: "#reviews-grid",
+            start: "top 90%",
+            once: true,
+          },
+        });
+      });
+
+      // Animate FAQ card container cleanly so interactive category filtering never hides items
+      gsap.from("#faq-accordion", {
+        y: 24,
         opacity: 0,
         duration: 0.72,
         ease: "power3.out",
-        stagger: 0.09,
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: "#reviews-grid",
-          start: "top 88%",
-          once: true,
-        },
-      });
-
-      gsap.from(".faq-item", {
-        y: 24,
-        opacity: 0,
-        duration: 0.7,
-        ease: "power3.out",
-        stagger: 0.09,
         clearProps: "transform,opacity",
         scrollTrigger: {
           trigger: "#faq-accordion",
-          start: "top 88%",
+          start: "top 90%",
           once: true,
         },
       });
@@ -286,7 +288,7 @@ export default function App() {
         ease: "power2.out",
         scrollTrigger: {
           trigger: "#reviews",
-          start: "top 88%",
+          start: "top 90%",
           once: true,
         },
         onUpdate: () => {
@@ -302,8 +304,17 @@ export default function App() {
       document.fonts.ready.then(() => ScrollTrigger.refresh());
     }
 
-    return () => ctx.revert();
+    return () => {
+      mm.revert();
+      ctx.revert();
+    };
   }, [clinicData.rating]);
+
+  // Keep ScrollTrigger offsets accurate when reviews expand/collapse
+  useEffect(() => {
+    const timer = window.setTimeout(() => ScrollTrigger.refresh(), 120);
+    return () => window.clearTimeout(timer);
+  }, [showAllReviews]);
 
   const displayedDesktopReviews = showAllReviews
     ? clinicData.reviews
@@ -313,18 +324,20 @@ export default function App() {
     <div
       ref={rootRef}
       id="top"
-      className="min-h-screen bg-[#FBF9F5] text-[#0E171A] overflow-x-hidden"
+      className="min-h-screen bg-[#FBF9F5] text-[#0E171A] overflow-x-clip"
     >
-      {/* SECTION 1: Ultra-Minimal Frosted Navigation + Mobile Top Preview Strip */}
+      {/* SECTION 1: Ultra-Minimal Frosted Navigation */}
       <Navbar
         clinicData={clinicData}
-        conceptWhatsappUrl={conceptWhatsappUrl}
         clinicWhatsappUrl={clinicWhatsappUrl}
       />
 
       <main>
         {/* SECTION 2: Editorial Hero Sanctuary (Asymmetric 12-Column Grid) */}
-        <section className="relative pt-8 pb-16 sm:pt-12 sm:pb-24 lg:pt-16 lg:pb-28 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto">
+        <section
+          id="hero-section"
+          className="relative pt-8 pb-16 sm:pt-12 sm:pb-24 lg:pt-16 lg:pb-28 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto"
+        >
           {/* Whisper-subtle atmospheric silk radial glow */}
           <div
             aria-hidden="true"
@@ -433,7 +446,7 @@ export default function App() {
         {/* SECTION 3: Signature Treatments (Swiss Hairline Grid + Slide-Over Drawer) */}
         <section
           id="treatments"
-          className="py-20 md:py-28 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto"
+          className="scroll-mt-20 md:scroll-mt-24 py-20 md:py-28 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto"
         >
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div className="max-w-2xl">
@@ -504,7 +517,7 @@ export default function App() {
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-20 md:py-28">
             {/* TOP HALF: 4-Column Hairline Hygiene Pillars */}
-            <div id="experience">
+            <div id="experience" className="scroll-mt-24">
               <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
                 <div className="max-w-2xl">
                   <p className="text-[11px] tracking-[0.2em] uppercase text-[#D4B46A] font-semibold">
@@ -526,12 +539,12 @@ export default function App() {
 
               <div
                 id="hygiene-grid"
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-b border-white/12 divide-y sm:divide-y-0 sm:divide-x divide-white/10"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-white/10 border-t border-b border-white/12"
               >
                 {HYGIENE_PILLARS.map((pillar) => (
                   <div
                     key={pillar.index}
-                    className="hygiene-pillar py-8 sm:px-6 first:sm:pl-0 last:sm:pr-0 flex flex-col justify-between"
+                    className="hygiene-pillar bg-[#0E171A] py-8 px-1 sm:px-6 lg:first:pl-0 lg:last:pr-0 flex flex-col justify-between"
                   >
                     <div>
                       <span className="font-editorial text-3xl italic text-[#D4B46A] tabular-nums">
@@ -552,7 +565,7 @@ export default function App() {
             {/* BOTTOM HALF: Editorial Doctor Portrait & Philosophy */}
             <div
               id="specialist"
-              className="mt-20 md:mt-28 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center"
+              className="scroll-mt-24 mt-20 md:mt-28 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center"
             >
               {/* Left: Doctor Portrait in Warm Brass Hairline Frame with Parallax */}
               <div className="lg:col-span-5">
@@ -646,10 +659,18 @@ export default function App() {
           </div>
         </section>
 
+        {/* PATIENT SUCCESS STORIES: Candid Editorial Documentary Reel Carousel */}
+        <PatientStoriesCarousel clinicData={clinicData} />
+
+        {/* Hairline Section Divider */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
+          <div className="h-px bg-[#0E171A]/[0.08]" />
+        </div>
+
         {/* SECTION 5: Verified Google Reviews Showcase */}
         <section
           id="reviews"
-          className="py-20 md:py-28 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto"
+          className="scroll-mt-20 md:scroll-mt-24 py-20 md:py-28 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto"
         >
           {/* Editorial Reviews Header */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b border-[#0E171A]/[0.08]">
@@ -863,6 +884,14 @@ export default function App() {
                 </li>
                 <li>
                   <a
+                    href="#stories"
+                    className="hover:text-[#0F3D3E] transition-colors"
+                  >
+                    Success Stories
+                  </a>
+                </li>
+                <li>
+                  <a
                     href="#reviews"
                     className="hover:text-[#0F3D3E] transition-colors"
                   >
@@ -917,28 +946,6 @@ export default function App() {
         </div>
       </footer>
 
-      {/* DISCREET DESKTOP FLOATING CONCIERGE PILL (Bottom-Left) */}
-      <a
-        href={conceptWhatsappUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="hidden md:inline-flex fixed bottom-5 left-5 z-40 items-center gap-2.5 px-4 py-2.5 rounded-full glass-porcelain shadow-[0_12px_32px_rgba(14,23,26,0.12)] hover:border-[#B89342]/60 hover:bg-white/95 transition-all duration-200 group max-w-[calc(100vw-2.5rem)]"
-      >
-        <span className="text-[12px] text-[#0E171A]/80 truncate max-w-[290px]">
-          Previewing bespoke concept for{" "}
-          <strong className="font-semibold text-[#0E171A]">
-            {clinicData.clinic}
-          </strong>
-        </span>
-        <span className="text-[#B89342]" aria-hidden="true">
-          •
-        </span>
-        <span className="text-[12px] font-semibold text-[#0F3D3E] inline-flex items-center gap-1 whitespace-nowrap shrink-0">
-          Launch in 48h
-          <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-        </span>
-      </a>
-
       {/* MOBILE THUMB-ZONE ACTION BAR (Fixed Bottom, md:hidden, 48px tap targets) */}
       <div className="md:hidden fixed bottom-0 inset-x-0 z-40 px-3 pt-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] bg-[#FBF9F5]/90 backdrop-blur-2xl border-t border-[#0E171A]/[0.09] shadow-[0_-10px_30px_rgba(14,23,26,0.08)]">
         <div className="grid grid-cols-2 gap-2.5 max-w-md mx-auto">
@@ -967,6 +974,9 @@ export default function App() {
         clinicData={clinicData}
         onClose={() => setActiveTreatment(null)}
       />
+
+      {/* GLASSMORPHIC MULTILINGUAL DENTAL CONCIERGE WIDGET (hidden on UI while code remains preserved) */}
+      {SHOW_CONCIERGE_CHAT && <ClinicConciergeChat clinicData={clinicData} />}
     </div>
   );
 }
